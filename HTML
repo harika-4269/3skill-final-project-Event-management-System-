@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Venuo — Event Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<div class="stub-rail" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">V</span>
+    <div class="brand-text">
+      <strong>Venuo</strong>
+      <small>Event Management System</small>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+    <button class="tab-btn" data-tab="create">Create Event</button>
+    <button class="tab-btn" data-tab="events">Events &amp; Booking</button>
+    <button class="tab-btn" data-tab="attendees">Attendees</button>
+    <button class="tab-btn" data-tab="checkin">QR Check-in</button>
+  </nav>
+  <div class="org-badge">
+    <span class="dot" aria-hidden="true"></span>
+    <span id="org-name">Organizer session active</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section class="panel active" id="dashboard">
+    <div class="panel-head">
+      <h1>Analytics dashboard</h1>
+      <p class="sub">Live snapshot of everything happening across your events.</p>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="stat-label">Events live</span>
+        <span class="stat-value" id="stat-events">0</span>
+        <span class="stat-foot" id="stat-events-foot">Create your first event to begin</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Tickets sold</span>
+        <span class="stat-value" id="stat-tickets">0</span>
+        <span class="stat-foot" id="stat-tickets-foot">Across all tiers</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Revenue</span>
+        <span class="stat-value" id="stat-revenue">₹0</span>
+        <span class="stat-foot" id="stat-revenue-foot">After promo discounts</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Checked in</span>
+        <span class="stat-value" id="stat-checkedin">0 / 0</span>
+        <span class="stat-foot" id="stat-checkedin-foot">At the gate right now</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Waitlisted</span>
+        <span class="stat-value" id="stat-waitlist">0</span>
+        <span class="stat-foot" id="stat-waitlist-foot">Waiting for a seat to open</span>
+      </div>
+    </div>
+
+    <div class="dash-columns">
+      <div class="card">
+        <div class="card-head">
+          <h2>Revenue over time</h2>
+          <span class="card-tag" id="revenue-range">last 14 bookings</span>
+        </div>
+        <canvas id="revenue-chart" height="170"></canvas>
+        <p class="empty-note" id="revenue-empty">No sales yet — the line fills in as bookings come through.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Sales by category</h2>
+        </div>
+        <div class="donut-wrap">
+          <canvas id="category-donut" width="160" height="160"></canvas>
+          <div class="donut-legend" id="donut-legend"></div>
+        </div>
+        <p class="empty-note" id="donut-empty">No sales yet.</p>
+      </div>
+    </div>
+
+    <div class="dash-columns">
+      <div class="card">
+        <h2>Tickets sold per event</h2>
+        <div id="bar-chart" class="bar-chart">
+          <p class="empty-note">No sales yet — book a ticket to see this fill in.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Recent bookings</h2>
+        <div id="recent-bookings" class="recent-list">
+          <p class="empty-note">No bookings yet.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CREATE EVENT ================= -->
+  <section class="panel" id="create">
+    <div class="panel-head">
+      <h1>Create an event</h1>
+      <p class="sub">Fill in the details below — it'll appear instantly in the events list.</p>
+    </div>
+
+    <form id="event-form" class="form-card">
+      <div class="field">
+        <label for="ev-title">Event title</label>
+        <input type="text" id="ev-title" placeholder="e.g. Campus Tech Fest 2026" required />
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="ev-date">Date</label>
+          <input type="date" id="ev-date" required />
+        </div>
+        <div class="field">
+          <label for="ev-time">Time</label>
+          <input type="time" id="ev-time" required />
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="ev-venue">Venue</label>
+          <input type="text" id="ev-venue" placeholder="e.g. Main Auditorium" required />
+        </div>
+        <div class="field">
+          <label for="ev-category">Category</label>
+          <select id="ev-category">
+            <option>Technical</option>
+            <option>Cultural</option>
+            <option>Sports</option>
+            <option>Workshop</option>
+            <option>Concert</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="ev-desc">Description</label>
+        <textarea id="ev-desc" rows="3" placeholder="What's this event about?"></textarea>
+      </div>
+
+      <div class="divider"></div>
+      <h3 class="pay-heading">Ticket tiers</h3>
+      <p class="tier-hint">Every event needs at least one tier. Add more for VIP, student, or early-bird pricing.</p>
+
+      <div id="tier-list" class="tier-list"></div>
+      <button type="button" class="btn-ghost" id="add-tier">+ Add another tier</button>
+
+      <button type="submit" class="btn-primary">Create event</button>
+      <p class="form-msg" id="create-msg"></p>
+    </form>
+  </section>
+
+  <!-- ================= EVENTS & BOOKING ================= -->
+  <section class="panel" id="events">
+    <div class="panel-head">
+      <h1>Events &amp; ticket booking</h1>
+      <p class="sub">Browse events and book tickets for attendees.</p>
+    </div>
+
+    <div class="toolbar">
+      <input type="search" id="ev-search" placeholder="Search events by name or venue…" />
+      <select id="ev-filter-category">
+        <option value="">All categories</option>
+        <option>Technical</option>
+        <option>Cultural</option>
+        <option>Sports</option>
+        <option>Workshop</option>
+        <option>Concert</option>
+      </select>
+      <select id="ev-sort">
+        <option value="date">Sort: soonest first</option>
+        <option value="price-asc">Sort: price low → high</option>
+        <option value="price-desc">Sort: price high → low</option>
+        <option value="popularity">Sort: most booked</option>
+      </select>
+    </div>
+
+    <div id="event-grid" class="event-grid">
+      <p class="empty-note">No events yet — create one in the "Create Event" tab.</p>
+    </div>
+  </section>
+
+  <!-- ================= ATTENDEES ================= -->
+  <section class="panel" id="attendees">
+    <div class="panel-head">
+      <h1>Attendee manifest</h1>
+      <p class="sub">Every booking across every event, in one searchable ledger.</p>
+    </div>
+
+    <div class="toolbar">
+      <input type="search" id="att-search" placeholder="Search by name, email, or booking code…" />
+      <select id="att-filter">
+        <option value="">All bookings</option>
+        <option value="in">Checked in</option>
+        <option value="out">Not checked in</option>
+      </select>
+      <button class="btn-ghost" id="export-csv">Export CSV</button>
+    </div>
+
+    <div class="table-wrap card">
+      <table class="attendee-table">
+        <thead>
+          <tr>
+            <th>Code</th><th>Attendee</th><th>Event</th><th>Tier</th><th>Qty</th><th>Paid</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="attendee-body">
+          <tr><td colspan="7" class="empty-note">No bookings yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= QR CHECK-IN ================= -->
+  <section class="panel" id="checkin">
+    <div class="panel-head">
+      <h1>QR check-in gate</h1>
+      <p class="sub">Scan a ticket QR or type the booking code to check an attendee in.</p>
+    </div>
+
+    <div class="checkin-grid">
+      <div class="card">
+        <h2>Scan / enter code</h2>
+        <form id="checkin-form" class="form-card no-shadow">
+          <div class="field">
+            <label for="checkin-code">Booking code</label>
+            <input type="text" id="checkin-code" placeholder="e.g. VEN-A1B2C3" autocomplete="off" />
+          </div>
+          <button type="submit" class="btn-primary">Check in</button>
+          <p class="form-msg" id="checkin-msg"></p>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Gate log</h2>
+        <div id="gate-log" class="recent-list">
+          <p class="empty-note">No check-ins yet.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============== PAYMENT MODAL ============== -->
+<div class="modal-backdrop" id="payment-backdrop">
+  <div class="modal ticket-modal" id="payment-modal">
+    <button class="modal-close" id="payment-close" aria-label="Close">×</button>
+    <h2>Book tickets</h2>
+    <p class="sub" id="pay-event-name"></p>
+
+    <div class="field">
+      <label for="attendee-name">Attendee name</label>
+      <input type="text" id="attendee-name" placeholder="Full name" required />
+    </div>
+    <div class="field">
+      <label for="attendee-email">Email</label>
+      <input type="email" id="attendee-email" placeholder="you@example.com" required />
+    </div>
+    <div class="field">
+      <label for="pay-tier">Ticket tier</label>
+      <select id="pay-tier"></select>
+    </div>
+    <div class="field">
+      <label for="ticket-qty">Number of tickets</label>
+      <input type="number" id="ticket-qty" min="1" value="1" />
+    </div>
+    <div class="field">
+      <label for="promo-code">Promo code <span class="opt">(optional)</span></label>
+      <div class="promo-row">
+        <input type="text" id="promo-code" placeholder="e.g. WELCOME10" autocomplete="off" />
+        <button type="button" class="btn-ghost" id="promo-apply">Apply</button>
+      </div>
+      <small id="promo-status"></small>
+    </div>
+
+    <div class="divider"></div>
+    <h3 class="pay-heading">Payment details</h3>
+    <div class="field">
+      <label for="card-number">Card number</label>
+      <input type="text" id="card-number" placeholder="4242 4242 4242 4242" maxlength="19" />
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="card-expiry">Expiry</label>
+        <input type="text" id="card-expiry" placeholder="MM/YY" maxlength="5" />
+      </div>
+      <div class="field">
+        <label for="card-cvv">CVV</label>
+        <input type="text" id="card-cvv" placeholder="123" maxlength="3" />
+      </div>
+    </div>
+
+    <div class="total-row sub-total">
+      <span>Subtotal</span>
+      <span id="pay-subtotal">₹0</span>
+    </div>
+    <div class="total-row sub-total" id="discount-row" hidden>
+      <span>Discount</span>
+      <span id="pay-discount">−₹0</span>
+    </div>
+    <div class="total-row">
+      <span>Total due</span>
+      <strong id="pay-total">₹0</strong>
+    </div>
+
+    <button class="btn-primary full" id="pay-submit">Pay &amp; confirm booking</button>
+    <p class="form-msg" id="pay-msg"></p>
+  </div>
+</div>
+
+<!-- ============== WAITLIST MODAL ============== -->
+<div class="modal-backdrop" id="waitlist-backdrop">
+  <div class="modal" id="waitlist-modal">
+    <button class="modal-close" id="waitlist-close" aria-label="Close">×</button>
+    <h2>Join the waitlist</h2>
+    <p class="sub" id="waitlist-event-name"></p>
+    <div class="field">
+      <label for="waitlist-name">Your name</label>
+      <input type="text" id="waitlist-name" placeholder="Full name" required />
+    </div>
+    <div class="field">
+      <label for="waitlist-email">Email</label>
+      <input type="email" id="waitlist-email" placeholder="you@example.com" required />
+    </div>
+    <button class="btn-primary full" id="waitlist-submit">Join waitlist</button>
+    <p class="form-msg" id="waitlist-msg"></p>
+  </div>
+</div>
+
+<!-- ============== TICKET / QR RESULT MODAL ============== -->
+<div class="modal-backdrop" id="ticket-backdrop">
+  <div class="modal ticket-result" id="ticket-result-modal">
+    <button class="modal-close" id="ticket-close" aria-label="Close">×</button>
+    <div class="ticket-stub">
+      <div class="ticket-top">
+        <span class="tk-tier" id="tk-tier">General</span>
+        <h2 id="tk-event">Event name</h2>
+        <p id="tk-attendee">Attendee</p>
+        <p class="tk-meta" id="tk-meta">Date · Venue</p>
+      </div>
+      <div class="ticket-perf" aria-hidden="true"></div>
+      <div class="ticket-bottom">
+        <div id="qr-canvas" class="qr-box"></div>
+        <p class="tk-code" id="tk-code">VEN-XXXXXX</p>
+        <small>Present this code at the gate for check-in</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
